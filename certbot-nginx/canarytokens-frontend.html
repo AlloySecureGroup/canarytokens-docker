@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Token Planner — Canarytokens</title>
+  <link rel="shortcut icon" href="/resources/favicon.ico">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --nav-bg:     #0f172a;
+      --green:      #22c55e;
+      --green-dark: #16a34a;
+      --teal:       #14b8a6;
+      --bg:         #f1f5f9;
+      --card:       #ffffff;
+      --tx:         #0f172a;
+      --tx2:        #475569;
+      --tx3:        #94a3b8;
+      --border:     #e2e8f0;
+      --input-bg:   #f8fafc;
+      --shadow:     0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md:  0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.04);
+      --r:          12px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      --mono: 'SFMono-Regular', 'Consolas', 'Liberation Mono', monospace;
+    }
+
+    body { font-family: var(--font); background: var(--bg); color: var(--tx); min-height: 100vh; }
+
+    /* ── Nav (matches nest exactly) ── */
+    nav {
+      background: var(--nav-bg);
+      height: 60px;
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 32px;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .nav-logo-icon {
+      width: 32px;
+      height: 32px;
+    }
+
+    .nav-logo-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .nav-logo-canary {
+      font-size: 9px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.55);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .nav-logo-tokens {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: rgba(255,255,255,0.65);
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .nav-links a.active { color: var(--green); }
+
+    .nav-pill {
+      background: transparent;
+      border: 1.5px solid rgba(255,255,255,0.3);
+      color: #fff !important;
+      border-radius: 20px !important;
+      padding: 6px 14px !important;
+    }
+
+    .nav-pill:hover { border-color: rgba(255,255,255,0.6) !important; background: rgba(255,255,255,0.08) !important; }
+
+    .nav-badge {
+      background: var(--green);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+
+    /* ── Hero strip ── */
+    .hero {
+      background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
+      padding: 28px 24px;
+    }
+
+    .hero h1 {
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hero p {
+      color: rgba(255,255,255,0.75);
+      font-size: 14px;
+    }
+
+    /* ── Page body ── */
+    .page { max-width: 1100px; margin: 0 auto; padding: 28px 24px 60px; }
+
+    .cols { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--tx2);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .card-head-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+
+    .card-body { padding: 20px; }
+
+    /* ── Messages ── */
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .msg-user {
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+      align-self: flex-end;
+      max-width: 85%;
+    }
+
+    .msg-ai {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      color: var(--tx);
+    }
+
+    .msg-ai strong { color: var(--tx); }
+
+    /* ── AI input ── */
+    .ai-row { display: flex; gap: 8px; }
+    .ai-row input { flex: 1; }
+
+    /* ── Inputs ── */
+    input, select, textarea {
+      width: 100%;
+      font-family: var(--font);
+      font-size: 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      background: var(--input-bg);
+      color: var(--tx);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      appearance: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(20,184,166,0.12);
+    }
+
+    input::placeholder, textarea::placeholder { color: var(--tx3); }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      font-family: var(--font);
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--green-dark); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--tx2);
+      border: 1.5px solid var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg); }
+
+    .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
+    .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 5px; }
+
+    /* ── Plan card ── */
+    .plan-wrap {
+      border: 1.5px solid var(--green);
+      border-radius: var(--r);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .plan-wrap-head {
+      background: var(--green);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.04em;
+    }
+
+    .plan-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .plan-row:last-of-type { border-bottom: none; }
+
+    .plan-num {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      background: #f0fdf4;
+      color: var(--green-dark);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .plan-type {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--nav-bg);
+      color: var(--green);
+      padding: 1px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .plan-memo { font-weight: 600; color: var(--tx); margin-bottom: 3px; }
+    .plan-exp  { font-size: 12px; color: var(--tx2); line-height: 1.5; }
+
+    .plan-actions {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      background: #f0fdf4;
+      border-top: 1px solid #bbf7d0;
+    }
+
+    /* ── Queue table ── */
+    .qtable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .qtable th {
+      background: var(--bg);
+      padding: 8px 10px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--tx2);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .qtable td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .qtable tr:last-child td { border-bottom: none; }
+    .qtable tr.qdone td  { background: #f0fdf4; }
+    .qtable tr.qerror td { background: #fef2f2; }
+
+    .qtable select, .qtable input[type="text"] {
+      padding: 5px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .qtable select { padding-right: 24px; }
+
+    /* ── Status chips ── */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .c-pend { background: #f1f5f9; color: #64748b; }
+    .c-run  { background: #fefce8; color: #854d0e; }
+    .c-done { background: #f0fdf4; color: #166534; }
+    .c-err  { background: #fef2f2; color: #991b1b; }
+
+    /* ── Token result cards ── */
+    .token-card {
+      border: 1.5px solid var(--border);
+      border-left: 3px solid var(--green);
+      border-radius: 8px;
+      padding: 14px 16px;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .token-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .token-memo { font-size: 13px; font-weight: 600; color: var(--tx); }
+
+    .url-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--tx3);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    .url-box {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      word-break: break-all;
+      color: var(--tx2);
+      line-height: 1.5;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      font-size: 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: var(--card);
+      color: var(--tx2);
+      cursor: pointer;
+      font-family: var(--font);
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .copy-btn:hover { background: var(--bg); border-color: var(--tx3); }
+    .copy-btn.copied { background: #f0fdf4; color: #166534; border-color: #86efac; }
+
+    /* ── Report bar ── */
+    .report-bar {
+      background: #f0fdf4;
+      border: 1.5px solid #86efac;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: #166534;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .report-btns { display: flex; gap: 6px; }
+
+    /* ── Form fields ── */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--tx);
+      margin-bottom: 5px;
+      display: block;
+    }
+    .field-hint { font-size: 11px; color: var(--tx3); margin-top: 4px; }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 32px 20px;
+      color: var(--tx3);
+      font-size: 13px;
+    }
+
+    .empty-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+      display: block;
+      opacity: 0.4;
+    }
+
+    /* ── Spinner ── */
+    .spin {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: inline-block;
+      vertical-align: -2px;
+    }
+    .spin-dk {
+      border-color: var(--border);
+      border-top-color: var(--teal);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Divider ── */
+    .queue-wrap {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .error-box {
+      background: #fef2f2;
+      border: 1.5px solid #fecaca;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      background: var(--nav-bg);
+      padding: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+    }
+
+    footer a { color: rgba(255,255,255,0.5); }
+
+    @media (max-width: 700px) {
+      .cols { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="/nest/">
+    <svg class="nav-logo-icon" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="40" height="40" rx="8" fill="#1e293b"/>
+      <path d="M11 27 C8 23 8 15 14 11 C17 9 22 10 25 8 C28 6 30 3 30 3 C30 3 33 8 31 15 C29 20 25 22 23 25 C21 28 21 33 17 35 C12 37 9 33 11 27 Z" fill="rgba(34,197,94,0.25)"/>
+      <path d="M17 15 C19 13 24 13 25 11 C23 15 20 16 17 15 Z" fill="rgba(34,197,94,0.6)"/>
+      <circle cx="25.5" cy="8.5" r="3" fill="#ef4444"/>
+    </svg>
+    <div class="nav-logo-text">
+      <span class="nav-logo-canary">Canary</span>
+      <span class="nav-logo-tokens">Tokens</span>
+    </div>
+  </a>
+
+  <ul class="nav-links">
+    <li><a href="/nest/">New Canarytoken</a></li>
+    <li><a href="/nest/ai-planner" class="active">AI Planner <span class="nav-badge">NEW</span></a></li>
+    <li><a href="https://docs.canarytokens.org/guide/" target="_blank">Documentation</a></li>
+    <li><a href="https://canary.tools/" target="_blank">Thinkst Canary</a></li>
+    <li><a href="/nest/" class="nav-pill">My Tokens</a></li>
+  </ul>
+</nav>
+
+<div class="hero">
+  <h1>AI Token Planner</h1>
+  <p>Describe your environment — Claude recommends a complete token deployment plan.</p>
+</div>
+
+<div class="page">
+  <div class="cols">
+
+    <!-- LEFT -->
+    <div>
+
+      <!-- AI prompt -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <div class="card-head-dot"></div>
+          Describe your environment
+        </div>
+        <div class="card-body">
+          <div class="messages" id="msg-list" aria-live="polite">
+            <div class="msg msg-ai" id="msg-welcome">
+              <strong>What do you need to protect?</strong>
+              Describe a system or threat scenario and I'll generate a complete list of token recommendations — one per attack surface.
+              <br><br>
+              <em style="color:#64748b">"University payroll system with AWS credentials, a shared SQL Server, internal Word documents on a file share, and a Java app on the build server."</em>
+            </div>
+          </div>
+
+          <div id="plan-area"></div>
+
+          <div class="ai-row">
+            <input id="ai-input" type="text"
+                   placeholder="Describe your environment or threat scenario..."
+                   aria-label="AI prompt">
+            <button class="btn btn-primary" id="ai-send">Generate plan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bulk queue -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-head-dot"></div>
+          Bulk queue
+          <span id="queue-count" style="margin-left:auto;font-weight:400;color:var(--tx3)"></span>
+        </div>
+        <div class="card-body">
+          <div class="queue-wrap">
+            <table class="qtable">
+              <thead>
+                <tr>
+                  <th style="width:155px">Type</th>
+                  <th>Memo</th>
+                  <th style="width:88px">Status</th>
+                  <th style="width:32px"></th>
+                </tr>
+              </thead>
+              <tbody id="queue-body"></tbody>
+            </table>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-sm" id="add-row-btn">+ Add row</button>
+            <button class="btn btn-primary btn-sm" id="gen-all-btn">⚡ Generate all</button>
+            <button class="btn btn-ghost btn-sm" id="clear-btn">Clear</button>
+          </div>
+          <div id="bulk-error"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+
+      <!-- Settings -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <div class="card-head-dot"></div>
+          Settings
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label class="field-label" for="cfg-email">Alert email</label>
+            <input id="cfg-email" type="email" placeholder="alerts@yourdomain.com">
+          </div>
+          <div class="field">
+            <label class="field-label" for="cfg-webhook">Webhook URL <span style="font-weight:400;color:var(--tx3)">(optional)</span></label>
+            <input id="cfg-webhook" type="url" placeholder="https://hooks.slack.com/...">
+          </div>
+          <div class="field">
+            <label class="field-label" for="cfg-apikey">Anthropic API key</label>
+            <input id="cfg-apikey" type="password" placeholder="sk-ant-...">
+            <div class="field-hint">Stored in localStorage. Sent only to api.anthropic.com.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:4px">
+            <button class="btn btn-primary btn-sm" id="save-cfg">Save</button>
+            <span id="cfg-saved" style="display:none;font-size:12px;color:#166534;font-weight:500">✓ Saved</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Token results -->
+      <div id="report-bar" style="display:none" class="report-bar">
+        <span id="report-count"></span>
+        <div class="report-btns">
+          <button class="btn btn-ghost btn-sm" id="dl-csv">↓ CSV</button>
+          <button class="btn btn-primary btn-sm" id="dl-html">↓ HTML report</button>
+        </div>
+      </div>
+
+      <div id="tokens-area">
+        <div class="empty" id="tokens-empty">
+          <span class="empty-icon">🪶</span>
+          Tokens you create will appear here
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>Read our <a href="https://docs.canarytokens.org/guide/" target="_blank">Canarytokens Documentation</a></p>
+  <p style="margin-top:4px">GPLv3 Licensed — Copyright © 2015-present Thinkst Applied Research</p>
+</footer>
+
+<script>
+// Token type id values match the TokenTypes StrEnum in /srv/canarytokens/models.py
+// Types marked (*) require extra server-side configuration to work
+const TOKEN_TYPES = [
+  {id:'web',             label:'HTTP / web bug'},
+  {id:'dns',             label:'DNS'},
+  {id:'qr_code',         label:'QR code'},
+  {id:'ms_word',         label:'MS Word'},
+  {id:'ms_excel',        label:'MS Excel'},
+  {id:'sql_server',      label:'SQL Server'},
+  {id:'my_sql',          label:'MySQL'},
+  {id:'log4shell',       label:'Log4Shell'},
+  {id:'wireguard',       label:'WireGuard VPN'},
+  {id:'cmd',             label:'Sensitive cmd'},
+  {id:'svn',             label:'SVN'},
+  {id:'smtp',            label:'SMTP'},
+  {id:'windows_dir',     label:'Windows directory'},
+  {id:'windows_fake_fs', label:'Windows fake FS'},
+  {id:'kubeconfig',      label:'Kubeconfig'},
+  {id:'fast_redirect',   label:'Fast redirect'},
+  {id:'slow_redirect',   label:'Slow redirect'},
+  {id:'mcp',             label:'MCP'},
+  {id:'aws_keys',        label:'AWS API keys (*)'},
+  {id:'adobe_pdf',       label:'Adobe PDF (*)'},
+  {id:'clonedsite',      label:'Cloned website (*)'},
+  {id:'credit_card_v2',  label:'Credit card (*)'},
+  {id:'azure_id',        label:'Azure ID (*)'},
+  {id:'signed_exe',      label:'Custom exe (*)'},
+];
+const TYPE_IDS = new Set(TOKEN_TYPES.map(t => t.id));
+
+let aiLoading = false;
+let tokens    = [];
+let queue     = [];
+let nextId    = 1;
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+function cfg() { return JSON.parse(localStorage.getItem('ct_s') || '{}'); }
+
+function loadCfg() {
+  const s = cfg();
+  document.getElementById('cfg-email').value   = s.em || '';
+  document.getElementById('cfg-webhook').value = s.wh || '';
+  document.getElementById('cfg-apikey').value  = s.ak || '';
+}
+
+document.getElementById('save-cfg').addEventListener('click', () => {
+  localStorage.setItem('ct_s', JSON.stringify({
+    em: document.getElementById('cfg-email').value.trim(),
+    wh: document.getElementById('cfg-webhook').value.trim(),
+    ak: document.getElementById('cfg-apikey').value.trim(),
+  }));
+  const el = document.getElementById('cfg-saved');
+  el.style.display = 'inline';
+  setTimeout(() => { el.style.display = 'none'; }, 2000);
+});
+
+// ── AI ────────────────────────────────────────────────────────────────────────
+function appendMsg(role, html) {
+  document.getElementById('msg-welcome')?.remove();
+  const d = document.createElement('div');
+  d.className = 'msg msg-' + role;
+  d.innerHTML = html;
+  const c = document.getElementById('msg-list');
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function renderPlan(plan) {
+  const rows = plan.map((item, i) => {
+    const t = TYPE_IDS.has(item.type) ? item.type : 'http';
+    return `<div class="plan-row">
+      <div class="plan-num">${i + 1}</div>
+      <div style="flex:1;min-width:0">
+        <div class="plan-type">${esc(t)}</div>
+        <div class="plan-memo">${esc(item.memo)}</div>
+        <div class="plan-exp">${esc(item.explanation)}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('plan-area').innerHTML = `
+    <div class="plan-wrap">
+      <div class="plan-wrap-head">
+        <span>Token deployment plan — ${plan.length} token${plan.length !== 1 ? 's' : ''}</span>
+      </div>
+      ${rows}
+      <div class="plan-actions">
+        <button class="btn btn-primary btn-sm" id="add-all-btn">Add all to queue</button>
+        <button class="btn btn-ghost btn-sm" id="dismiss-plan">Dismiss</button>
+      </div>
+    </div>`;
+
+  document.getElementById('add-all-btn').addEventListener('click', () => {
+    plan.forEach(item => addRow(TYPE_IDS.has(item.type) ? item.type : 'http', item.memo));
+    document.getElementById('plan-area').innerHTML = '';
+  });
+  document.getElementById('dismiss-plan').addEventListener('click', () => {
+    document.getElementById('plan-area').innerHTML = '';
+  });
+}
+
+async function sendAI() {
+  const inp = document.getElementById('ai-input');
+  const txt = inp.value.trim();
+  if (!txt || aiLoading) return;
+  const s = cfg();
+  if (!s.ak) { appendMsg('ai', '<strong>API key missing.</strong> Add your Anthropic API key in Settings.'); return; }
+  inp.value = '';
+  appendMsg('user', esc(txt));
+  document.getElementById('plan-area').innerHTML = '';
+  setAILoading(true);
+
+  const SYS =
+    'You are a Canarytokens security expert. Return a deployment plan as a JSON array of tokens, ' +
+    'one per realistic attack surface in the described environment. Aim for 4-10 tokens.\n\n' +
+    'Valid type values ONLY: ' + TOKEN_TYPES.map(t => t.id).join(', ') + '\n\n' +
+    'Guidance: web=HTTP/web/wiki/email; dns=any doc/config resolving DNS; ' +
+    'ms_word/ms_excel=Office docs; sql_server/my_sql=databases; log4shell=Java/log4j environments; ' +
+    'wireguard=VPN configs; cmd=Windows sensitive commands; windows_dir/windows_fake_fs=Windows file traps; ' +
+    'qr_code=physical/printed placement; svn=source repos; smtp=email infrastructure; ' +
+    'kubeconfig=Kubernetes configs; mcp=MCP servers; ' +
+    'aws_keys=AWS creds (needs CANARY_AWSID_URL); adobe_pdf=PDFs (needs NXDOMAINS); ' +
+    'clonedsite=website cloning (needs extra URL param).\n' +
+    'Memo: under 80 chars, specific file path or placement.\n\n' +
+    'Respond ONLY with valid JSON array, no markdown:\n' +
+    '[{"type":"<id>","memo":"<placement>","explanation":"<1-2 sentences>"},...]';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': s.ak,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 2000, system: SYS, messages: [{ role: 'user', content: txt }] }),
+    });
+    if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error?.message || 'HTTP ' + res.status); }
+    const data = await res.json();
+    let raw = (data.content?.[0]?.text || '').replace(/```json|```/g, '').trim();
+    let plan = null;
+    try { plan = JSON.parse(raw); } catch (_) {
+      const m = raw.match(/\[[\s\S]*\]/);
+      if (m) try { plan = JSON.parse(m[0]); } catch (_) {}
+    }
+    if (Array.isArray(plan) && plan.length) {
+      const valid = plan.filter(p => p && p.type && p.memo);
+      if (valid.length) {
+        appendMsg('ai', `Here is a deployment plan with <strong>${valid.length} token${valid.length !== 1 ? 's' : ''}</strong>:`);
+        renderPlan(valid);
+      } else { appendMsg('ai', 'Could not extract valid tokens. Try describing the environment in more detail.'); }
+    } else { appendMsg('ai', esc((raw || '').substring(0, 300) || 'No plan returned. Please try again.')); }
+  } catch(e) { appendMsg('ai', '<strong>Error:</strong> ' + esc(e.message)); }
+  setAILoading(false);
+}
+
+function setAILoading(v) {
+  aiLoading = v;
+  const btn = document.getElementById('ai-send');
+  const inp = document.getElementById('ai-input');
+  btn.disabled = v; inp.disabled = v;
+  btn.innerHTML = v ? '<span class="spin"></span> Thinking…' : 'Generate plan';
+  if (!v) inp.focus();
+}
+
+document.getElementById('ai-send').addEventListener('click', sendAI);
+document.getElementById('ai-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !aiLoading) { e.preventDefault(); sendAI(); }
+});
+
+// ── Queue ─────────────────────────────────────────────────────────────────────
+function typeSelect(sel, n) {
+  return '<select name="' + n + '">' +
+    TOKEN_TYPES.map(t => `<option value="${t.id}"${t.id === sel ? ' selected' : ''}>${t.label}</option>`).join('') +
+    '</select>';
+}
+
+function chipHTML(s) {
+  if (s === 'pending') return '<span class="chip c-pend">Pending</span>';
+  if (s === 'running') return '<span class="chip c-run"><span class="spin spin-dk" style="width:10px;height:10px;border-width:1.5px"></span></span>';
+  if (s === 'done')    return '<span class="chip c-done">✓ Done</span>';
+  if (s === 'error')   return '<span class="chip c-err">✗ Error</span>';
+  return '';
+}
+
+function renderQueue() {
+  const tb = document.getElementById('queue-body');
+  if (!queue.length) {
+    tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--tx3);font-size:12px">No rows yet — generate a plan or click Add row</td></tr>';
+    document.getElementById('queue-count').textContent = '';
+    return;
+  }
+  tb.innerHTML = queue.map(r =>
+    `<tr class="${r.status === 'done' ? 'qdone' : r.status === 'error' ? 'qerror' : ''}" data-id="${r.id}">` +
+    `<td>${typeSelect(r.type, 't' + r.id)}</td>` +
+    `<td><input type="text" value="${esc(r.memo)}" placeholder="Memo…"></td>` +
+    `<td>${chipHTML(r.status)}</td>` +
+    `<td><button style="background:none;border:none;cursor:pointer;color:var(--tx3);font-size:14px;padding:2px 4px" data-del="${r.id}" title="Remove">✕</button></td>` +
+    `</tr>`
+  ).join('');
+
+  tb.querySelectorAll('select').forEach(s => s.addEventListener('change', () => {
+    const r = queue.find(r => r.id === parseInt(s.closest('tr').dataset.id));
+    if (r) r.type = s.value;
+  }));
+  tb.querySelectorAll('input[type="text"]').forEach(inp => inp.addEventListener('input', () => {
+    const r = queue.find(r => r.id === parseInt(inp.closest('tr').dataset.id));
+    if (r) r.memo = inp.value;
+  }));
+  tb.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+    queue = queue.filter(r => r.id !== parseInt(b.dataset.del));
+    renderQueue();
+  }));
+
+  const p = queue.filter(r => r.status !== 'done').length;
+  document.getElementById('queue-count').textContent = p ? p + ' pending' : '';
+}
+
+function addRow(type, memo) {
+  queue.push({ id: nextId++, type: type || 'http', memo: memo || '', status: 'pending' });
+  renderQueue();
+}
+
+function syncFromDOM() {
+  document.querySelectorAll('#queue-body tr[data-id]').forEach(tr => {
+    const r = queue.find(r => r.id === parseInt(tr.dataset.id));
+    if (!r) return;
+    const s = tr.querySelector('select'), i = tr.querySelector('input[type="text"]');
+    if (s) r.type = s.value;
+    if (i) r.memo = i.value.trim();
+  });
+}
+
+document.getElementById('add-row-btn').addEventListener('click', () => addRow('http', ''));
+document.getElementById('clear-btn').addEventListener('click', () => {
+  queue = [];
+  document.getElementById('bulk-error').innerHTML = '';
+  renderQueue();
+});
+
+async function generateAll() {
+  const s = cfg();
+  document.getElementById('bulk-error').innerHTML = '';
+  if (!s.em) {
+    document.getElementById('bulk-error').innerHTML = '<div class="error-box">Set your alert email in Settings first.</div>';
+    return;
+  }
+  syncFromDOM();
+  const pending = queue.filter(r => r.status !== 'done');
+  if (!pending.length) {
+    document.getElementById('bulk-error').innerHTML = '<div class="error-box">Nothing pending to generate.</div>';
+    return;
+  }
+  const btn = document.getElementById('gen-all-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Generating…';
+  for (const row of pending) {
+    if (!row.memo) { row.status = 'error'; renderQueue(); continue; }
+    row.status = 'running'; renderQueue();
+    const r = await callGenerate(s.em, s.wh, row.type, row.memo);
+    if (r.err) { row.status = 'error'; }
+    else       { row.status = 'done'; pushToken(row.type, row.memo, r.data); }
+    renderQueue();
+    await pause(300);
+  }
+  btn.disabled = false;
+  btn.innerHTML = '⚡ Generate all';
+}
+
+document.getElementById('gen-all-btn').addEventListener('click', generateAll);
+
+// ── API call (relative — same origin) ─────────────────────────────────────────
+// ROOT_API matches ROOT_API_ENDPOINT in /srv/frontend/app.py line 338.
+// If Thinkst ever changes it, update this constant and the nginx.conf regex route together.
+const ROOT_API = '/d3aece8093b71007b5ccfedad91ebb11';
+
+async function callGenerate(email, webhook, type, memo) {
+  const body = new FormData();
+  body.append('token_type', type);
+  body.append('memo', memo);
+  body.append('email', email);
+  if (webhook) body.append('webhook_url', webhook);
+  try {
+    const r = await fetch(ROOT_API + '/generate', { method: 'POST', body, headers: { 'Accept': 'application/json' } });
+    if (!r.ok) { const t = await r.text().catch(() => ''); return { err: 'Server ' + r.status + (t ? ': ' + t.substring(0, 100) : '') }; }
+    return { data: await r.json() };
+  } catch(e) { return { err: e.message }; }
+}
+
+// ── Token results ─────────────────────────────────────────────────────────────
+function manageURL(t) {
+  if (!t.token || !t.auth_token) return '';
+  return window.location.origin + '/nest/manage/' + encodeURIComponent(t.auth_token) + '/' + encodeURIComponent(t.token);
+}
+
+function pushToken(type, memo, data) {
+  const created = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  tokens.unshift({ type, memo, url: data.token_url || data.url || '', auth_token: data.auth_token || '', token: data.token || '', created });
+  renderTokens();
+}
+
+function renderTokens() {
+  const bar   = document.getElementById('report-bar');
+  const cnt   = document.getElementById('report-count');
+  const area  = document.getElementById('tokens-area');
+  const empty = document.getElementById('tokens-empty');
+  const tab   = document.getElementById('tab-tokens');
+
+  if (!tokens.length) { bar.style.display = 'none'; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  bar.style.display = 'flex';
+  cnt.textContent = tokens.length + ' token' + (tokens.length !== 1 ? 's' : '') + ' created';
+
+  area.querySelectorAll('.token-card').forEach(el => el.remove());
+
+  tokens.forEach((t, i) => {
+    const mu = manageURL(t);
+    const card = document.createElement('div');
+    card.className = 'token-card';
+    card.innerHTML =
+      `<div class="token-head">
+        <span style="font-family:var(--mono);font-size:10px;font-weight:700;background:var(--nav-bg);color:var(--green);padding:1px 7px;border-radius:4px;text-transform:uppercase">${esc(t.type)}</span>
+        <span style="font-size:11px;color:var(--tx3)">${esc(t.created)}</span>
+      </div>
+      <div class="token-memo">${esc(t.memo)}</div>
+      ${t.url ? `<div><div class="url-label">Trigger URL</div><div class="url-box">${esc(t.url)}</div></div>` : ''}
+      ${mu    ? `<div><div class="url-label">Manage URL</div><div class="url-box">${esc(mu)}</div></div>` : ''}
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${t.url ? `<button class="copy-btn" data-copy="${esc(t.url)}" data-key="u${i}">Copy trigger URL</button>` : ''}
+        ${mu    ? `<button class="copy-btn" data-copy="${esc(mu)}"    data-key="m${i}">Copy manage URL</button>` : ''}
+        ${t.auth_token ? `<button class="copy-btn" data-copy="${esc(t.auth_token)}" data-key="a${i}">Copy auth token</button>` : ''}
+        ${mu ? `<a href="${esc(mu)}" target="_blank" class="copy-btn">Manage →</a>` : ''}
+      </div>`;
+    area.insertBefore(card, area.firstChild.nextSibling);
+
+    card.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+      navigator.clipboard.writeText(b.dataset.copy).then(() => {
+        const orig = b.textContent; b.classList.add('copied'); b.textContent = 'Copied!';
+        setTimeout(() => { b.classList.remove('copied'); b.textContent = orig; }, 1500);
+      });
+    }));
+  });
+}
+
+// ── Downloads ─────────────────────────────────────────────────────────────────
+function dlCSV() {
+  const rows = [['Type','Memo','Trigger URL','Manage URL','Auth Token','Created']];
+  tokens.forEach(t => rows.push([t.type, t.memo, t.url, manageURL(t), t.auth_token, t.created]));
+  saveFile('canarytokens-report.csv', 'text/csv',
+    rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n'));
+}
+
+function dlHTML() {
+  const rows = tokens.map(t => {
+    const mu = manageURL(t);
+    return `<tr>
+      <td><code style="background:#0f172a;color:#22c55e;padding:1px 6px;border-radius:4px;font-size:11px">${esc(t.type)}</code></td>
+      <td style="font-weight:600">${esc(t.memo)}</td>
+      <td style="font-family:monospace;font-size:11px;word-break:break-all">${t.url ? `<a href="${esc(t.url)}" style="color:#0d9488">${esc(t.url)}</a>` : '--'}</td>
+      <td style="font-family:monospace;font-size:11px;word-break:break-all">${mu ? `<a href="${esc(mu)}" style="color:#0d9488">${esc(mu)}</a>` : '--'}</td>
+      <td style="font-family:monospace;font-size:11px;color:#94a3b8">${esc(t.auth_token || '--')}</td>
+      <td style="font-size:11px;color:#94a3b8;white-space:nowrap">${esc(t.created)}</td>
+    </tr>`;
+  }).join('');
+
+  saveFile('canarytokens-report.html', 'text/html',
+    `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Canarytokens Report</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,sans-serif;background:#f1f5f9;padding:24px}
+.wrap{max-width:1100px;margin:0 auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1)}
+.hd{background:#0f172a;padding:20px 24px;display:flex;justify-content:space-between;align-items:center}
+.hd h1{color:#fff;font-size:18px;font-weight:700}.hd p{color:rgba(255,255,255,0.5);font-size:12px;margin-top:2px}
+.hd-r{color:rgba(255,255,255,0.4);font-size:12px;text-align:right}
+table{width:100%;border-collapse:collapse}
+th{padding:9px 12px;background:#f8fafc;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid #e2e8f0;text-align:left}
+td{padding:9px 12px;border-bottom:1px solid #f1f5f9;vertical-align:top;font-size:12px}
+tr:last-child td{border-bottom:none}tr:nth-child(even) td{background:#fafafa}
+.ft{padding:12px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center}
+</style></head><body><div class="wrap">
+<div class="hd"><div><h1>Canarytokens Report</h1><p>${tokens.length} token${tokens.length !== 1 ? 's' : ''}</p></div>
+<div class="hd-r">Generated<br>${new Date().toLocaleString()}</div></div>
+<table><thead><tr><th>Type</th><th>Memo</th><th>Trigger URL</th><th>Manage URL</th><th>Auth token</th><th>Created</th></tr></thead>
+<tbody>${rows}</tbody></table>
+<div class="ft">Canarytokens AI Planner — Thinkst Applied Research</div>
+</div></body></html>`);
+}
+
+function saveFile(name, type, content) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; a.click();
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pause(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+document.getElementById('dl-csv').addEventListener('click', dlCSV);
+document.getElementById('dl-html').addEventListener('click', dlHTML);
+
+loadCfg();
+renderQueue();
+renderTokens();
+</script>
+</body>
+</html>
