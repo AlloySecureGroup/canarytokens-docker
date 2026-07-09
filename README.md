@@ -15,6 +15,7 @@ If you have any issues please check out our FAQ over [here](https://github.com/t
 - [Persisting data](#persisting-data)
 - [How to enable HTTPS](#how-to-enable-https)
 - [Enabling Basic Auth to your Canarytokens Site](#enabling-basic-auth-to-your-canarytokens-site)
+- [AI Token Planner](#ai-token-planner)
 - [What's new?](#whats-new)
 - [FAQ](#faq)
 - [Contributing](#contributing)
@@ -188,6 +189,69 @@ You may follow these steps if you wish to have a public-facing canarytokens site
   restart your docker containers, and enjoy!
 
 Thanks, @mamisano for catching a silly issue using the above 🙏
+
+## AI Token Planner
+
+The AI Token Planner is a Claude-powered interface built into the nginx container that helps you design and deploy a complete token strategy from a single natural-language description of your environment.
+
+Instead of creating tokens one at a time, describe a system or threat scenario and the planner generates a recommended list of tokens — one per realistic attack surface — with appropriate types and placement-specific memos. Review and edit the list, then generate all tokens in one shot and download a report.
+
+The planner is served as a static page by nginx at `/nest/ai-planner`, on the same origin as the rest of your Canarytokens instance. It calls the existing `/generate` API endpoint directly, so no additional backend changes are required.
+
+### What's included
+
+| File | Purpose |
+|---|---|
+| `nginx/canarytokens-frontend.html` | The planner page (self-contained HTML/CSS/JS, no build step) |
+| `nginx/nginx.conf` | Adds `location = /nest/ai-planner` before the nest proxy block |
+| `nginx/Dockerfile` | Adds `COPY canarytokens-frontend.html` into the nginx image |
+
+The same files are mirrored in `certbot-nginx/` for HTTPS deployments.
+
+### Setup
+
+The planner requires an [Anthropic API key](https://console.anthropic.com/) for the AI assistant. The key is entered once in the Settings panel inside the page and stored in `localStorage` in your browser. It is never sent to the Canarytokens server — only to `api.anthropic.com`.
+
+Once your Canarytokens instance is running, visit:
+
+```
+http://your-domain/nest/ai-planner
+```
+
+Open **Settings** and enter:
+
+- **Alert email** — the address that receives token-trigger notifications (must have a real TLD, e.g. `.com`, `.org`)
+- **Anthropic API key** — your `sk-ant-...` key
+
+### Usage
+
+1. Type a description of your environment into the prompt box, for example:
+   > *"University payroll system with AWS credentials on the build server, a shared SQL Server, internal Word documents on a file share, and a Java app."*
+
+2. Claude returns a deployment plan — a numbered list of token recommendations, each with a type, a specific placement memo, and an explanation.
+
+3. Click **Add all to queue** to send the full plan to the bulk queue, or dismiss and build the queue manually.
+
+4. Edit any row, then click **Generate all**. Tokens are created sequentially against your server's `/generate` endpoint.
+
+5. Download a **CSV** or **HTML report** containing every token's type, memo, trigger URL, manage URL, and auth token.
+
+### Token types
+
+The planner supports all token types available on a standard self-hosted instance. Types that require additional server configuration (AWS keys, Adobe PDF, cloned websites) are marked with `(*)` in the type dropdown and in AI recommendations.
+
+| Type | Requires extra config |
+|---|---|
+| `web`, `dns`, `ms_word`, `ms_excel`, `qr_code`, `sql_server`, `my_sql`, `log4shell`, `wireguard`, `cmd`, `svn`, `smtp`, `windows_dir`, `windows_fake_fs`, `kubeconfig`, `mcp` | No |
+| `aws_keys` | `CANARY_AWSID_URL` in `frontend.env` |
+| `adobe_pdf` | `CANARY_NXDOMAINS` in `frontend.env` |
+| `clonedsite` | Requires a URL of the site to clone |
+
+### Notes
+
+- The `ROOT_API` constant in `canarytokens-frontend.html` matches `ROOT_API_ENDPOINT` in `/srv/frontend/app.py`. If that value ever changes, update both the HTML constant and the nginx location block together.
+- The planner page is intentionally a single self-contained HTML file with no external dependencies beyond the Anthropic API. It does not require Node.js, a build step, or any changes to the Python frontend.
+- Token history is session-only in the browser. Download a report before closing the tab if you need a permanent record. Tokens themselves are persisted in Redis as normal.
 
 ## What's new?
 
