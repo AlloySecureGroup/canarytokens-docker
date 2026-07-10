@@ -12,3 +12,4 @@ COPY nginx.conf /etc/nginx/nginx.conf
 COPY conf.d/blocked_tokens.conf /etc/nginx/conf.d/blocked_tokens.conf
 COPY start.sh /
 CMD /start.sh
+COPY canarytokens-frontend.html /usr/share/nginx/html/canarytokens-frontend.html
